@@ -53,6 +53,9 @@ export async function getBoardWithData(boardId?: string): Promise<BoardWithDetai
                     user: true,
                   },
                 },
+                subtasks: {
+                  orderBy: { createdAt: 'asc' },
+                },
               },
             },
           },
@@ -81,6 +84,9 @@ export async function getBoardWithData(boardId?: string): Promise<BoardWithDetai
                   include: {
                     user: true,
                   },
+                },
+                subtasks: {
+                  orderBy: { createdAt: 'asc' },
                 },
               },
             },

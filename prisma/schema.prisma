@@ -85,6 +85,12 @@ model Task {
   columnId     String
   creatorId    String
   assigneeId   String?
+  
+  // GitHub Integration simulation
+  branchName   String?
+  prNumber     Int?
+  prStatus     String?       // OPEN, MERGED, DRAFT
+
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -94,6 +100,18 @@ model Task {
   activityLogs ActivityLog[]
   comments     Comment[]
   tags         TaskTag[]
+  subtasks     Subtask[]
+}
+
+model Subtask {
+  id          String   @id @default(cuid())
+  title       String
+  isCompleted Boolean  @default(false)
+  taskId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
 }
 
 model Tag {
@@ -127,7 +145,7 @@ model Comment {
 
 model ActivityLog {
   id          String   @id @default(cuid())
-  action      String   // CREATE_TASK, MOVE_TASK, UPDATE_TASK, DELETE_TASK, ASSIGN_TASK, ADD_COMMENT, etc.
+  action      String   // CREATE_TASK, MOVE_TASK, UPDATE_TASK, DELETE_TASK, ASSIGN_TASK, ADD_COMMENT, TOGGLE_SUBTASK, etc.
   entityTitle String   // Title of the task/column/board
   entityType  String   // TASK, COLUMN, BOARD, WORKSPACE
   details     String?  // JSON string storing diff e.g. {"from": "To Do", "to": "In Progress"}

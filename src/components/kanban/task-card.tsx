@@ -3,7 +3,7 @@
 import React from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import { TaskWithDetails } from '@/lib/types';
-import { Calendar, MessageSquare, AlertCircle, Clock } from 'lucide-react';
+import { Calendar, MessageSquare, AlertCircle, CheckSquare, GitBranch, GitPullRequest } from 'lucide-react';
 import { format, isPast } from 'date-fns';
 
 interface TaskCardProps {
@@ -42,6 +42,10 @@ export function TaskCard({ task, index, onSelect }: TaskCardProps) {
   const priorityStyle = getPriorityBadge(task.priority);
   const isOverdue = task.dueDate ? isPast(new Date(task.dueDate)) : false;
 
+  const totalSubtasks = task.subtasks?.length || 0;
+  const completedSubtasks = task.subtasks?.filter((s) => s.isCompleted).length || 0;
+  const subtaskPercent = totalSubtasks > 0 ? Math.round((completedSubtasks / totalSubtasks) * 100) : 0;
+
   return (
     <Draggable draggableId={task.id} index={index}>
       {(provided, snapshot) => (
@@ -79,6 +83,21 @@ export function TaskCard({ task, index, onSelect }: TaskCardProps) {
                 </span>
               ))}
             </div>
+
+            {/* GitHub Branch/PR Badge */}
+            {task.prNumber && (
+              <span
+                className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-medium flex items-center gap-1 border ${
+                  task.prStatus === 'MERGED'
+                    ? 'bg-purple-500/10 border-purple-500/30 text-purple-400'
+                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                }`}
+                title={`PR #${task.prNumber} (${task.prStatus || 'OPEN'})`}
+              >
+                <GitPullRequest className="w-2.5 h-2.5" />
+                #{task.prNumber}
+              </span>
+            )}
           </div>
 
           {/* Task Title */}
@@ -88,9 +107,32 @@ export function TaskCard({ task, index, onSelect }: TaskCardProps) {
 
           {/* Description Preview (if any) */}
           {task.description && (
-            <p className="text-xs text-slate-400 line-clamp-2 mb-3 leading-relaxed">
+            <p className="text-xs text-slate-400 line-clamp-2 mb-2.5 leading-relaxed">
               {task.description}
             </p>
+          )}
+
+          {/* Subtasks Progress Bar (if task has subtasks) */}
+          {totalSubtasks > 0 && (
+            <div className="mb-3 space-y-1">
+              <div className="flex items-center justify-between text-[10px] text-slate-400">
+                <span className="flex items-center gap-1 font-medium text-slate-300">
+                  <CheckSquare className="w-3 h-3 text-emerald-400" />
+                  Subtasks
+                </span>
+                <span>
+                  {completedSubtasks}/{totalSubtasks} ({subtaskPercent}%)
+                </span>
+              </div>
+              <div className="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                <div
+                  style={{ width: `${subtaskPercent}%` }}
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    subtaskPercent === 100 ? 'bg-emerald-400' : 'bg-blue-500'
+                  }`}
+                />
+              </div>
+            </div>
           )}
 
           {/* Card Footer: Due Date, Comments, Assignee */}

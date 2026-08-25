@@ -1,10 +1,11 @@
-import { ActivityLog, Board, Column, Comment, Tag, Task, User, Workspace } from '@prisma/client';
+import { ActivityLog, Board, Column, Comment, Subtask, Tag, Task, User, Workspace } from '@prisma/client';
 
 export type TaskWithDetails = Task & {
   assignee: User | null;
   creator: User;
   tags: { tag: Tag }[];
   comments: (Comment & { user: User })[];
+  subtasks: Subtask[];
 };
 
 export type ColumnWithTasks = Column & {

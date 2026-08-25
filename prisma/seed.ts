@@ -8,6 +8,7 @@ async function main() {
   // 1. Clean existing records in correct order
   await prisma.activityLog.deleteMany();
   await prisma.comment.deleteMany();
+  await prisma.subtask.deleteMany();
   await prisma.taskTag.deleteMany();
   await prisma.tag.deleteMany();
   await prisma.task.deleteMany();
@@ -106,7 +107,7 @@ async function main() {
 
   console.log('✅ Columns created');
 
-  // 7. Create Tasks
+  // 7. Create Tasks with Subtasks & GitHub Metadata
   const task1 = await prisma.task.create({
     data: {
       title: 'Implement Multi-factor Authentication (MFA)',
@@ -117,8 +118,19 @@ async function main() {
       columnId: colTodo.id,
       creatorId: alex.id,
       assigneeId: somchai.id,
+      branchName: 'feat/mfa-totp-auth',
+      prNumber: 42,
+      prStatus: 'OPEN',
       tags: {
         create: [{ tagId: tagSecurity.id }, { tagId: tagBackend.id }],
+      },
+      subtasks: {
+        create: [
+          { title: 'Generate TOTP secret and QR code generator', isCompleted: true },
+          { title: 'Design 2FA verification dialog modal', isCompleted: true },
+          { title: 'Implement emergency recovery codes generation', isCompleted: false },
+          { title: 'Write integration test for invalid tokens', isCompleted: false },
+        ],
       },
     },
   });
@@ -133,8 +145,18 @@ async function main() {
       columnId: colInProgress.id,
       creatorId: alex.id,
       assigneeId: sarah.id,
+      branchName: 'feat/optimistic-dnd-kanban',
+      prNumber: 45,
+      prStatus: 'OPEN',
       tags: {
         create: [{ tagId: tagFrontend.id }, { tagId: tagDesign.id }],
+      },
+      subtasks: {
+        create: [
+          { title: 'Setup @hello-pangea/dnd DragDropContext', isCompleted: true },
+          { title: 'Implement intra-column and cross-column reorder', isCompleted: true },
+          { title: 'Add 5-second Undo Toast notification', isCompleted: true },
+        ],
       },
     },
   });
@@ -149,8 +171,15 @@ async function main() {
       columnId: colInProgress.id,
       creatorId: sarah.id,
       assigneeId: sarah.id,
+      branchName: 'design/glassmorphism-theme',
       tags: {
         create: [{ tagId: tagDesign.id }],
+      },
+      subtasks: {
+        create: [
+          { title: 'Define CSS variables for slate colors', isCompleted: true },
+          { title: 'Configure backdrop-blur glass panels', isCompleted: true },
+        ],
       },
     },
   });
@@ -165,8 +194,18 @@ async function main() {
       columnId: colDone.id,
       creatorId: somchai.id,
       assigneeId: somchai.id,
+      branchName: 'feat/audit-log-stream',
+      prNumber: 38,
+      prStatus: 'MERGED',
       tags: {
         create: [{ tagId: tagBackend.id }],
+      },
+      subtasks: {
+        create: [
+          { title: 'Create ActivityLog Prisma model', isCompleted: true },
+          { title: 'Build centralized logActivity helper', isCompleted: true },
+          { title: 'Design slide-over ActivityDrawer', isCompleted: true },
+        ],
       },
     },
   });
@@ -181,8 +220,15 @@ async function main() {
       columnId: colBacklog.id,
       creatorId: somchai.id,
       assigneeId: null,
+      branchName: 'infra/redis-cache',
       tags: {
         create: [{ tagId: tagBackend.id }, { tagId: tagDevOps.id }],
+      },
+      subtasks: {
+        create: [
+          { title: 'Setup Upstash Redis client', isCompleted: false },
+          { title: 'Cache board metric aggregation queries', isCompleted: false },
+        ],
       },
     },
   });

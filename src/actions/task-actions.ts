@@ -12,6 +12,9 @@ export async function createTask(data: {
   dueDate?: string;
   assigneeId?: string;
   tagIds?: string[];
+  branchName?: string;
+  prNumber?: number;
+  prStatus?: string;
   userId: string;
   workspaceId: string;
   boardId: string;
@@ -43,6 +46,9 @@ export async function createTask(data: {
         columnId: data.columnId,
         creatorId: data.userId,
         assigneeId: data.assigneeId || null,
+        branchName: data.branchName || null,
+        prNumber: data.prNumber || null,
+        prStatus: data.prStatus || null,
         tags: data.tagIds && data.tagIds.length > 0
           ? {
               create: data.tagIds.map((tagId) => ({ tagId })),
@@ -52,6 +58,7 @@ export async function createTask(data: {
       include: {
         assignee: true,
         tags: { include: { tag: true } },
+        subtasks: true,
       },
     });
 
@@ -195,6 +202,9 @@ export async function updateTask(data: {
   dueDate?: string | null;
   assigneeId?: string | null;
   tagIds?: string[];
+  branchName?: string | null;
+  prNumber?: number | null;
+  prStatus?: string | null;
   userId: string;
   workspaceId: string;
   boardId: string;
@@ -224,6 +234,9 @@ export async function updateTask(data: {
         priority: data.priority,
         dueDate: data.dueDate ? new Date(data.dueDate) : null,
         assigneeId: data.assigneeId !== undefined ? data.assigneeId : existing.assigneeId,
+        branchName: data.branchName !== undefined ? data.branchName : existing.branchName,
+        prNumber: data.prNumber !== undefined ? data.prNumber : existing.prNumber,
+        prStatus: data.prStatus !== undefined ? data.prStatus : existing.prStatus,
         tags: data.tagIds !== undefined && data.tagIds.length > 0
           ? {
               create: data.tagIds.map((tagId) => ({ tagId })),
@@ -355,6 +368,109 @@ export async function addComment(data: {
     return { success: true, comment };
   } catch (error: any) {
     console.error('Error adding comment:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function addSubtask(data: {
+  taskId: string;
+  title: string;
+  userId: string;
+  workspaceId: string;
+  boardId: string;
+}) {
+  try {
+    const subtask = await prisma.subtask.create({
+      data: {
+        taskId: data.taskId,
+        title: data.title,
+        isCompleted: false,
+      },
+    });
+
+    const task = await prisma.task.findUnique({
+      where: { id: data.taskId },
+      select: { title: true },
+    });
+
+    await logActivity({
+      action: 'UPDATE_TASK',
+      entityTitle: task?.title || 'Task',
+      entityType: 'TASK',
+      details: {
+        addedSubtask: data.title,
+      },
+      userId: data.userId,
+      workspaceId: data.workspaceId,
+      boardId: data.boardId,
+      taskId: data.taskId,
+    });
+
+    revalidatePath('/');
+    return { success: true, subtask };
+  } catch (error: any) {
+    console.error('Error adding subtask:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function toggleSubtask(data: {
+  subtaskId: string;
+  isCompleted: boolean;
+  taskId: string;
+  userId: string;
+  workspaceId: string;
+  boardId: string;
+}) {
+  try {
+    const subtask = await prisma.subtask.update({
+      where: { id: data.subtaskId },
+      data: { isCompleted: data.isCompleted },
+    });
+
+    const task = await prisma.task.findUnique({
+      where: { id: data.taskId },
+      select: { title: true },
+    });
+
+    await logActivity({
+      action: 'UPDATE_TASK',
+      entityTitle: task?.title || 'Task',
+      entityType: 'TASK',
+      details: {
+        subtask: subtask.title,
+        status: data.isCompleted ? 'Completed' : 'Uncompleted',
+      },
+      userId: data.userId,
+      workspaceId: data.workspaceId,
+      boardId: data.boardId,
+      taskId: data.taskId,
+    });
+
+    revalidatePath('/');
+    return { success: true, subtask };
+  } catch (error: any) {
+    console.error('Error toggling subtask:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function deleteSubtask(data: {
+  subtaskId: string;
+  taskId: string;
+  userId: string;
+  workspaceId: string;
+  boardId: string;
+}) {
+  try {
+    await prisma.subtask.delete({
+      where: { id: data.subtaskId },
+    });
+
+    revalidatePath('/');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error deleting subtask:', error);
     return { success: false, error: error.message };
   }
 }

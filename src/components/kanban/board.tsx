@@ -7,6 +7,7 @@ import { KanbanColumn } from './column';
 import { TaskModal } from './task-modal';
 import { AddTaskDialog } from './add-task-dialog';
 import { ActivityDrawer } from '../activity/activity-drawer';
+import { ToastUndo, UndoToastData } from '../ui/toast-undo';
 import { moveTask } from '@/actions/task-actions';
 import { createColumn } from '@/actions/column-actions';
 import { User, Tag } from '@prisma/client';
@@ -40,6 +41,7 @@ export function KanbanBoard({ initialBoard, users, tags, initialLogs }: BoardPro
   const [quickAddColumnId, setQuickAddColumnId] = useState<string | undefined>(undefined);
   const [isAddingColumn, setIsAddingColumn] = useState(false);
   const [newColumnTitle, setNewColumnTitle] = useState('');
+  const [undoToast, setUndoToast] = useState<UndoToastData | null>(null);
   const [, startTransition] = useTransition();
 
   // Sync state when initialBoard updates from Server Actions revalidate
@@ -56,7 +58,7 @@ export function KanbanBoard({ initialBoard, users, tags, initialLogs }: BoardPro
 
   const activeUserId = currentUser?.id || users[0]?.id;
 
-  // Handle Drag & Drop with Optimistic UI Update
+  // Handle Drag & Drop with Optimistic UI Update & Undo support
   const onDragEnd = async (result: DropResult) => {
     const { destination, source, draggableId } = result;
 
@@ -69,6 +71,9 @@ export function KanbanBoard({ initialBoard, users, tags, initialLogs }: BoardPro
     ) {
       return;
     }
+
+    // Snapshot board before move for undo
+    const previousBoardState = JSON.parse(JSON.stringify(board));
 
     // 1. Optimistically calculate new state
     const sourceColIndex = board.columns.findIndex((c) => c.id === source.droppableId);
@@ -117,6 +122,28 @@ export function KanbanBoard({ initialBoard, users, tags, initialLogs }: BoardPro
       setBoard({
         ...board,
         columns: newColumns,
+      });
+
+      // Show Undo Toast
+      setUndoToast({
+        id: Date.now().toString(),
+        message: `Moved "${movedTask.title}" to ${destCol.title}`,
+        onUndo: () => {
+          setBoard(previousBoardState);
+          startTransition(async () => {
+            await moveTask({
+              taskId: draggableId,
+              sourceColumnId: destination.droppableId,
+              destinationColumnId: source.droppableId,
+              sourceIndex: destination.index,
+              destinationIndex: source.index,
+              userId: activeUserId,
+              workspaceId: board.workspaceId,
+              boardId: board.id,
+            });
+            router.refresh();
+          });
+        },
       });
     }
 
@@ -347,6 +374,9 @@ export function KanbanBoard({ initialBoard, users, tags, initialLogs }: BoardPro
 
       {/* Slide-out Activity Log Drawer */}
       <ActivityDrawer logs={initialLogs} onSelectTask={handleOpenTaskById} />
+
+      {/* Undo Toast Banner */}
+      <ToastUndo toast={undoToast} onClose={() => setUndoToast(null)} />
     </div>
   );
 }
