@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Kanban,
+  Calendar,
   History,
   Users,
   CheckSquare,
@@ -28,6 +29,12 @@ export function Sidebar({ workspace }: SidebarProps) {
       href: '/',
       icon: <Kanban className="w-4 h-4" />,
       active: pathname === '/',
+    },
+    {
+      name: 'Sprint Calendar',
+      href: '/calendar',
+      icon: <Calendar className="w-4 h-4" />,
+      active: pathname === '/calendar',
     },
     {
       name: 'Activity Stream',
@@ -123,6 +130,7 @@ export function Sidebar({ workspace }: SidebarProps) {
           </div>
           <ul className="text-[11px] text-slate-400 space-y-1.5 list-disc pl-4">
             <li>Optimistic Kanban DND</li>
+            <li>Interactive Sprint Calendar</li>
             <li>Prisma Audit Log stream</li>
             <li>Type-safe Server Actions</li>
             <li>Multi-tenant Workspace</li>
